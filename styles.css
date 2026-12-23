@@ -1097,3 +1097,8 @@ a {
   #cursor-glow, .hero-scroll-indicator { display: none; }
   .reveal-up, .reveal-left, .reveal-right { opacity: 1 !important; transform: none !important; }
 }
+
+/* Mobile overlay must not be focusable while closed; scroll-lock */
+.mobile-nav-overlay { visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+.mobile-nav-overlay.open { visibility: visible; transition: opacity .3s ease; }
+body.overflow-hidden { overflow: hidden; }
