@@ -8,14 +8,14 @@
     --bg-card-hover: rgba(30, 42, 64, 0.8);
     --bg-alt: #0e1424;
     
-    --accent-indigo: #6366f1;
+    --accent-indigo: #818cf8;
     --accent-cyan: #06b6d4;
     --accent-purple: #8b5cf6;
     --accent-emerald: #10b981;
     
     --text-primary: #f9fafb;
     --text-secondary: #9ca3af;
-    --text-muted: #6b7280;
+    --text-muted: #9ca3af;
     
     --border-glass: rgba(255, 255, 255, 0.08);
     --border-glow: rgba(99, 102, 241, 0.3);
@@ -1070,4 +1070,30 @@ a {
     .timeline-tabs { flex-wrap: wrap; }
     .timeline-content-wrapper { padding: 1.25rem; }
     .resume-sheet { padding: 1.25rem; }
+}
+
+/* Refresh: accessibility, hero links, case study, compact certs */
+:focus-visible { outline: 3px solid var(--accent-cyan); outline-offset: 3px; }
+.btn:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent-cyan); outline-offset: 3px; }
+.hero-availability { color: var(--text-secondary); margin-top: 1.25rem; font-weight: 500; }
+.hero-links { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; margin-top: 1.25rem; }
+.hero-links a { color: var(--accent-cyan); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.honeypot-field { display: none; }
+.case-study { margin-top: 3rem; padding: 2rem; border: 1px solid var(--border-glass); border-radius: var(--radius-lg); background: var(--bg-card); }
+.case-study h3 { font-size: 1.6rem; margin-bottom: .75rem; }
+.case-study h4 { margin: 1.25rem 0 .4rem; color: var(--accent-cyan); }
+.case-study-lead { font-size: 1.05rem; }
+.cert-grid { gap: 1rem; }
+.cert-card { padding: 1.25rem 1.5rem; }
+.cert-card h3 { font-size: 1.05rem; margin-bottom: .35rem; }
+.timeline-content[hidden] { display: none; }
+/* Reveal content must not depend on JS */
+.reveal-up, .reveal-left, .reveal-right { opacity: 1; }
+.js .reveal-up, .js .reveal-left, .js .reveal-right { opacity: 0; }
+.js .reveal-visible { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  #cursor-glow, .hero-scroll-indicator { display: none; }
+  .reveal-up, .reveal-left, .reveal-right { opacity: 1 !important; transform: none !important; }
 }

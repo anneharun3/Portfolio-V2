@@ -1,10 +1,14 @@
+document.documentElement.classList.add('js');
 document.addEventListener('DOMContentLoaded', () => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* ==========================================================================
        1. Cursor Glow Tracking
        ========================================================================== */
     const cursorGlow = document.getElementById('cursor-glow');
+    if (prefersReducedMotion && cursorGlow) cursorGlow.style.display = 'none';
     document.addEventListener('mousemove', (e) => {
+        if (prefersReducedMotion) return;
         // Calculate coordinate percentages
         const xPercent = (e.clientX / window.innerWidth) * 100;
         const yPercent = (e.clientY / window.innerHeight) * 100;
@@ -21,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ctx = canvas.getContext('2d');
     
     let particlesArray = [];
-    const maxParticles = 60;
+    const maxParticles = window.innerWidth < 640 ? 24 : 45;
     const connectionDistance = 150;
     
     // Mouse properties for interactions
@@ -127,7 +131,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Animation Loop
+    let animationFrameId = null;
     function animate() {
+        if (prefersReducedMotion || document.hidden) { animationFrameId = null; return; }
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
         for (let i = 0; i < particlesArray.length; i++) {
@@ -136,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         
         connectParticles();
-        requestAnimationFrame(animate);
+        animationFrameId = requestAnimationFrame(animate);
     }
     
     // Resize Event
@@ -149,7 +155,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     initCanvas();
-    animate();
+    if (!prefersReducedMotion) animate();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !prefersReducedMotion && animationFrameId === null) animate();
+    });
 
     /* ==========================================================================
        3. Intersection Observer for Reveal Animations
@@ -175,21 +184,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabs = document.querySelectorAll('.timeline-tab');
     const contents = document.querySelectorAll('.timeline-content');
     
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            // Remove active classes
-            tabs.forEach(t => t.classList.remove('active'));
-            contents.forEach(c => c.classList.remove('active'));
-            
-            // Add active class to clicked tab
-            tab.classList.add('active');
-            
-            // Show corresponding content block
-            const index = tab.getAttribute('data-index');
-            const targetContent = document.getElementById(`job-${index}`);
-            if (targetContent) {
-                targetContent.classList.add('active');
-            }
+    function activateTab(tab, focusPanel = false) {
+        tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+        contents.forEach(c => { c.classList.remove('active'); c.hidden = true; });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        const targetContent = document.getElementById(`job-${tab.getAttribute('data-index')}`);
+        if (targetContent) {
+            targetContent.classList.add('active');
+            targetContent.hidden = false;
+            if (focusPanel) targetContent.focus();
+        }
+    }
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => activateTab(tab));
+        tab.addEventListener('keydown', (e) => {
+            let next = null;
+            if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+            if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+            if (next) { e.preventDefault(); next.focus(); activateTab(next); }
         });
     });
 
@@ -201,8 +214,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileLinks = document.querySelectorAll('.mobile-link');
     
     function toggleMobileNav() {
-        mobileNavOverlay.classList.toggle('open');
-        document.body.classList.toggle('overflow-hidden');
+        const isOpen = mobileNavOverlay.classList.toggle('open');
+        document.body.classList.toggle('overflow-hidden', isOpen);
+        if (mobileNavToggle) mobileNavToggle.setAttribute('aria-expanded', String(isOpen));
     }
     
     if (mobileNavToggle) {
@@ -218,75 +232,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /* ==========================================================================
-       6. Resume Modal Functionality (Disabled in favor of direct PDF link)
-       ========================================================================== */
-    /*
-    const resumeBtn = document.getElementById('resume-btn');
-    const mobileResumeBtn = document.getElementById('mobile-resume-btn');
-    const resumeModal = document.getElementById('resume-modal');
-    const modalClose = document.querySelector('.modal-close');
-    const downloadResumeBtn = document.getElementById('download-resume-btn');
-    
-    function openModal() {
-        resumeModal.classList.add('active');
-        document.body.style.overflow = 'hidden';
-    }
-    
-    function closeModal() {
-        resumeModal.classList.remove('active');
-        document.body.style.overflow = '';
-    }
-    
-    if (resumeBtn) resumeBtn.addEventListener('click', openModal);
-    if (mobileResumeBtn) mobileResumeBtn.addEventListener('click', () => {
-        toggleMobileNav();
-        openModal();
-    });
-    
-    if (modalClose) modalClose.addEventListener('click', closeModal);
-    
-    // Close modal on overlay click
-    resumeModal.addEventListener('click', (e) => {
-        if (e.target === resumeModal) {
-            closeModal();
-        }
-    });
-    
-    // Close modal on Escape key press
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && resumeModal.classList.contains('active')) {
-            closeModal();
-        }
-    });
-    
-    // Print/Download Resume implementation
-    if (downloadResumeBtn) {
-        downloadResumeBtn.addEventListener('click', () => {
-            window.print();
-        });
-    }
-
-    /* ==========================================================================
-       7. Interactive Contact Form Submission Simulation
-       ========================================================================== */
-    const contactForm = document.getElementById('contact-form');
-    const formSuccess = document.getElementById('form-success');
-    
-    if (contactForm) {
-        contactForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            // Collect info and animate form fade-out
-            contactForm.classList.add('hide');
-            
-            // Show custom success message
-            formSuccess.classList.remove('hide');
-            formSuccess.style.animation = 'fadeIn 0.6s ease-in-out forwards';
-        });
-    }
-
-    /* ==========================================================================
-       8. Sticky Navbar Scroll Effect
+       6. Sticky Navbar Scroll Effect
        ========================================================================== */
     const navbar = document.querySelector('.navbar');
     window.addEventListener('scroll', () => {
